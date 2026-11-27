@@ -42,7 +42,65 @@ The application loads `sample.txt` automatically on startup.
 | `BookApplication.java` | Menu-driven command-line interface (`main` lives here) |
 | `sample.txt` | Starter data — 10 books |
 | `PROJECT_EXPLANATION.md` | Full explanation of every class and method |
-| `BookUML.png` | UML class diagram |
+| `UML_Diagram.pdf` | UML class diagram |
+| `TEST_CASES.md` | Manual test cases for the required demonstrations |
+| `TestRunner.java` | Automated test harness — writes its results into this README |
+
+---
+
+## Design Explanation
+
+The system is built as a four-level hierarchy so that everything shared between
+the two kinds of book is written exactly once.
+
+**1. `BookInterface` — the contract.**
+It declares the three operations the assignment requires: a `default`
+`displayAllBooks()` that already has a body, plus `numberBooksPerGenre()` and
+`getTotalCost()`, which are abstract. Any class that implements this interface
+is guaranteed to provide all three.
+
+**2. `AbstractBook` — the shared parent.**
+This class implements the interface and holds everything common to all books:
+the private `title`, `author`, `genre` and `bookType` fields, their getters and
+validating setters, and a `protected static ArrayList<AbstractBook> allBooks`
+that every book registers itself into from the constructor. Because the list is
+`static`, there is one copy shared by the whole program rather than one per
+object.
+
+`getTotalCost()` and `numberBooksPerGenre()` are implemented here, once, and
+both subclasses inherit them. `getCost()` is declared `abstract` — the parent
+knows every book has a cost but has no way to compute it, so each subclass is
+forced to supply its own version.
+
+**3. `PrintedBook` and `AudioBook` — the two concrete types.**
+Each `extends AbstractBook`, calls `super(...)` to let the parent fill in the
+shared fields, and then adds the one field that makes it different: `pages` or
+`durationMinutes`. Each overrides `getCost()` with its own formula, and each
+keeps a second static list of just its own type so it can compute an average
+and show the last three books of that type.
+
+**4. `FileHandler` and `BookApplication` — the outer layer.**
+`FileHandler` holds all file I/O in two static methods, so no model class
+contains reading or writing code. `BookApplication` holds `main()` and the
+menu; it reads input, calls the model classes, and prints results. Neither
+model class knows these two exist, so the data design and the interface can
+change independently.
+
+### Why this structure
+
+The payoff shows in `getTotalCost()`:
+
+```java
+for (AbstractBook book : allBooks) {
+    total += book.getCost();
+}
+```
+
+The loop variable is typed as the parent, so the list can hold both kinds of
+book at once. At run time Java picks the correct `getCost()` for each object —
+the page formula for a printed book, the minute formula for an audiobook.
+Adding a third book type later would mean writing one new subclass; this loop
+and every other shared method would keep working untouched.
 
 ---
 
@@ -94,7 +152,7 @@ javac *.java
 java TestRunner
 ```
 
-**38 of 38 tests passed** &nbsp;·&nbsp; last run 2026-11-27 14:19
+**38 of 38 tests passed** &nbsp;·&nbsp; last run 2026-11-27 15:50
 
 ### 1. Last N Logic
 
